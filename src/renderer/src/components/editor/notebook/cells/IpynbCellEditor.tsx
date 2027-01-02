@@ -68,7 +68,7 @@ type IpynbCellSourceProps = {
   source: string
   editing: IpynbEditingCell | null
   editorRef: RefObject<editor.IStandaloneCodeEditor | null>
-  /** The open editor's caret and scroll before it last took its text from outside or closed. */
+  /** The caret and scroll that the user left in the open editor; text from outside does not change it. */
   viewStateRef: RefObject<editor.ICodeEditorViewState | null>
   onActivate: () => void
   onDeactivate: () => void
@@ -358,6 +358,14 @@ function IpynbSourceEditor({
         callbacksRef.current.onChange(getModelText(model))
       }
     })
+    const rememberViewState = (): void => {
+      if (!syncingSourceRef.current) {
+        viewStateRef.current = editorInstance.saveViewState()
+      }
+    }
+    rememberViewState()
+    editorInstance.onDidChangeCursorSelection(rememberViewState)
+    editorInstance.onDidScrollChange(rememberViewState)
     const focusIsInEditor = (): boolean => container.contains(document.activeElement)
     const deactivateUnlessFocusReturned = (): void => {
       if (!focusIsInEditor()) {
@@ -391,7 +399,6 @@ function IpynbSourceEditor({
       cleanupFindShortcut()
       leaveCellKeybinding.dispose()
       leaveCellCommand.dispose()
-      viewStateRef.current = editorInstance.saveViewState()
       editorInstance.dispose()
       model.dispose()
       editorRef.current = null
@@ -415,15 +422,14 @@ function IpynbSourceEditor({
       readOnly: !cell.editable,
       wordWrap: cell.kind === 'code' ? 'off' : 'on'
     })
-    viewStateRef.current = editorInstance.saveViewState()
     syncingSourceRef.current = true
     try {
       syncContentUpdate(editorInstance, source)
+      fitHeightRef.current?.()
     } finally {
       syncingSourceRef.current = false
     }
-    fitHeightRef.current?.()
-  }, [source, cell.language, cell.kind, cell.editable, typographyOptions, editorRef, viewStateRef])
+  }, [source, cell.language, cell.kind, cell.editable, typographyOptions, editorRef])
 
   return <div ref={containerRef} />
 }

@@ -61,6 +61,8 @@ export function useIpynbDocumentEditing({
   const sourceDraftsRef = useRef(sourceDrafts)
   const contentRef = useRef(content)
   const notebookRef = useRef(notebook)
+  /** Also while the file cannot be read, as in the middle of a merge. */
+  const lastNotebookRef = useRef(notebook)
   const onContentChangeRef = useRef(onContentChange)
   const onDirtyStateHintRef = useRef(onDirtyStateHint)
   const sourceCommitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -73,10 +75,11 @@ export function useIpynbDocumentEditing({
     // Why: text from outside can still hold a deleted cell that has no id to recognize it by.
     if (content !== contentRef.current) {
       deletedCellsRef.current = deletedCellsRef.current.filter(({ id }) => id !== null)
-      if (notebookRef.current && notebook) {
-        onReplacedOutside(notebookRef.current, notebook)
+      if (lastNotebookRef.current && notebook) {
+        onReplacedOutside(lastNotebookRef.current, notebook)
       }
     }
+    lastNotebookRef.current = notebook ?? lastNotebookRef.current
     contentRef.current = content
     notebookRef.current = notebook
     onContentChangeRef.current = onContentChange
