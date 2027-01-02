@@ -290,6 +290,8 @@ function useLeaveOnEscape(root: React.RefObject<HTMLElement | null>, shown: bool
       const { target } = event
       if (
         event.key !== 'Escape' ||
+        // Held on after it closed something else.
+        event.repeat ||
         event.defaultPrevented ||
         isImeOwnedKeyboardEvent(event) ||
         !(target instanceof Element) ||

@@ -240,10 +240,6 @@ export function StartPageProjectPicker({
       ref={rowRef}
       disabled={disabled}
       onKeyDown={(event) => {
-        // This Escape ends the drag; unclaimed, it would also leave the page.
-        if (preview && event.key === 'Escape') {
-          event.preventDefault()
-        }
         handlePinKey(event)
         navigateProjectRow(event, stacked && Boolean(onChat))
       }}

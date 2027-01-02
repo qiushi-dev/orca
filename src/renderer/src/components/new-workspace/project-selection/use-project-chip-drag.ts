@@ -101,6 +101,30 @@ function previewDrag(drag: ChipDrag, delta: Delta, pinnedIds: readonly string[])
   }
 }
 
+/**
+ * From the start of a drag until the button is released, Escape only ends the drag, and the release chooses no project.
+ * The drag sensor lets go of both once it is cancelled, so Escape would also leave the page.
+ */
+function claimPress(): void {
+  const press = new AbortController()
+  const options = { capture: true, signal: press.signal }
+  const claimEscape = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+    }
+  }
+  // The click comes right after the release, in the same task.
+  const release = (): void => {
+    setTimeout(() => press.abort())
+  }
+  window.addEventListener('keydown', claimEscape, options)
+  window.addEventListener('click', (event) => event.stopPropagation(), options)
+  window.addEventListener('pointerup', release, options)
+  window.addEventListener('pointercancel', release, options)
+  // A release outside of the window may never arrive.
+  window.addEventListener('pointerdown', () => press.abort(), options)
+}
+
 /** Dragging a chip among the pins places its pin; dropping it anywhere else removes the pin. */
 export function useProjectChipDrag({
   shownIds,
@@ -145,6 +169,7 @@ export function useProjectChipDrag({
       sensors,
       autoScroll: false,
       onDragStart: ({ active }: { active: { id: string | number } }) => {
+        claimPress()
         const id = String(active.id)
         const wasPinned = pinnedIds.includes(id)
         setDrag({
